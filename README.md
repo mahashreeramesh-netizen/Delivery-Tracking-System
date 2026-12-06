@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # TrackPro – Delivery Tracking System
 
 TrackPro is a delivery tracking web app built with **HTML5, CSS3 and vanilla JavaScript**. Customers and staff can book a delivery between two real locations, follow the courier on a live map, see every status change on a timeline, and manage packages, couriers and routes from one dashboard. There is no backend and no database: all data lives in JavaScript arrays and is saved in the browser with `localStorage`.
@@ -165,3 +166,7 @@ _Add your YouTube link here._ The video should show: opening every page, the sou
 
 _Your name_ – Free Web Development Internship Online, Data Alcott Systems
 Task link: https://www.freeinternships.in/blog/
+=======
+# Delivery-Tracking-System
+TrackPro is a delivery tracking system that enables customers to track packages in real time, check delivery status, and view estimated arrival times. It includes features such as package tracking, route visualization, status updates, and delivery notifications. The project aims to provide a simple and efficient delivery tracking experience.
+>>>>>>> 812f7500bcce3bce036969711ab8862b3b1a5d5e
