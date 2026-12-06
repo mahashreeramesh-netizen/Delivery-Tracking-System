@@ -1,0 +1,646 @@
+<!-- TrackPro - Delivery Tracking System (No Database) -->
+<!-- Free Web Development Internship Online Task | Task ID: WD-LOG-004 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="TrackPro - track packages in real time, manage deliveries, couriers and routes.">
+  <title>TrackPro - Delivery Tracking System</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Leaflet + OpenStreetMap: free live map, no API key needed -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <!-- Show the app shell straight away if someone is already signed in (no flash of the login screen) -->
+  <script>
+    try { if (localStorage.getItem("trackpro_session") || sessionStorage.getItem("trackpro_session")) document.documentElement.classList.add("has-session"); } catch (e) {}
+  </script>
+</head>
+<body>
+  <!-- ===================== Login / Register screen ===================== -->
+  <div class="auth-screen" id="auth-screen">
+  <div class="auth-wrap">
+    <!-- Left: product panel -->
+    <section class="auth-side" aria-hidden="true">
+      <div class="brand"><span class="brand-logo"><i class="fa-solid fa-box"></i></span><span class="brand-text">Track<span>Pro</span></span></div>
+      <h1>Every parcel, every stop, on one screen.</h1>
+      <p>Book deliveries, follow couriers on a live map and keep customers informed from pickup to doorstep.</p>
+      <!-- Illustration: a waybill-style tracking card -->
+      <div class="waybill">
+        <div class="wb-row"><span>Tracking no.</span><strong>TRK-2026-001</strong></div>
+        <div class="wb-route">
+          <div><small>From</small><b>Mumbai</b></div>
+          <div class="wb-line"><i class="fa-solid fa-truck-fast"></i></div>
+          <div class="right"><small>To</small><b>Delhi</b></div>
+        </div>
+        <div class="wb-steps">
+          <span class="on">Booked</span><span class="on">In transit</span><span>Out for delivery</span><span>Delivered</span>
+        </div>
+      </div>
+      <ul class="auth-points">
+        <li><i class="fa-solid fa-location-crosshairs"></i> Live courier location on OpenStreetMap</li>
+        <li><i class="fa-solid fa-bell"></i> Automatic status updates and notifications</li>
+        <li><i class="fa-solid fa-chart-column"></i> Delivery reports with CSV / PDF export</li>
+      </ul>
+    </section>
+
+    <!-- Right: forms -->
+    <section class="auth-card">
+      <div class="tabs auth-tabs" role="tablist">
+        <button class="tab active" data-tab="login" role="tab">Sign in</button>
+        <button class="tab" data-tab="register" role="tab">Create account</button>
+      </div>
+
+      <!-- Login form -->
+      <form id="login-form" class="form" novalidate>
+        <h2>Welcome back</h2>
+        <p class="muted">Sign in to manage and track your deliveries.</p>
+        <label>Email
+          <input type="email" id="login-email" placeholder="you@example.com" required autocomplete="email">
+        </label>
+        <label>Password
+          <span class="pw-field">
+            <input type="password" id="login-password" placeholder="Your password" required autocomplete="current-password">
+            <button type="button" class="pw-toggle" aria-label="Show password"><i class="fa-solid fa-eye"></i></button>
+          </span>
+        </label>
+        <div class="form-row">
+          <label class="check"><input type="checkbox" id="remember" checked> Keep me signed in</label>
+        </div>
+        <p class="form-error" id="login-error" role="alert"></p>
+        <button class="btn btn-primary block" type="submit"><i class="fa-solid fa-right-to-bracket"></i> Sign in</button>
+        <div class="demo-box">
+          <div>
+            <p><strong>Demo accounts</strong></p>
+            <p>Admin: admin@trackpro.com / admin123</p>
+            <p>Customer: customer@trackpro.com / customer123</p>
+          </div>
+          <div class="demo-btns">
+            <button type="button" class="btn btn-outline sm" data-demo="Admin">Admin</button>
+            <button type="button" class="btn btn-outline sm" data-demo="Customer">Customer</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Register form -->
+      <form id="register-form" class="form hidden" novalidate>
+        <h2>Create your account</h2>
+        <p class="muted">Customer accounts can book deliveries and track everything sent to them.</p>
+        <label>Full name
+          <input type="text" id="reg-name" placeholder="Your name" required autocomplete="name">
+        </label>
+        <label>Email
+          <input type="email" id="reg-email" placeholder="you@example.com" required autocomplete="email">
+        </label>
+        <label>Password
+          <span class="pw-field">
+            <input type="password" id="reg-password" placeholder="At least 6 characters" required minlength="6" autocomplete="new-password">
+            <button type="button" class="pw-toggle" aria-label="Show password"><i class="fa-solid fa-eye"></i></button>
+          </span>
+        </label>
+        <label>Confirm password
+          <input type="password" id="reg-confirm" placeholder="Repeat password" required autocomplete="new-password">
+        </label>
+        <p class="form-error" id="register-error" role="alert"></p>
+        <button class="btn btn-primary block" type="submit"><i class="fa-solid fa-user-plus"></i> Create account</button>
+      </form>
+
+      <p class="auth-foot muted small"><i class="fa-solid fa-lock"></i> <span id="auth-storage-note">Accounts are stored in this browser (localStorage) with hashed passwords. No server is used.</span></p>
+    </section>
+  </div>
+  </div>
+
+  <!-- ===================== Sidebar Navigation ===================== -->
+  <nav class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="brand">
+      <span class="brand-logo"><i class="fa-solid fa-box"></i></span>
+      <span class="brand-text">Track<span>Pro</span></span>
+    </div>
+    <ul class="nav-links">
+      <li class="customer-only"><a href="#my-deliveries" data-page="my-deliveries"><i class="fa-solid fa-box-open"></i><span>My Deliveries</span></a></li>
+      <li class="admin-only"><a href="#dashboard" data-page="dashboard"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a></li>
+      <li><a href="#book" data-page="book"><i class="fa-solid fa-truck-ramp-box"></i><span>Book Delivery</span></a></li>
+      <li><a href="#track" data-page="track"><i class="fa-solid fa-magnifying-glass-location"></i><span>Track Package</span></a></li>
+      <li class="admin-only"><a href="#packages" data-page="packages"><i class="fa-solid fa-boxes-stacked"></i><span>Packages</span></a></li>
+      <li class="admin-only"><a href="#routes" data-page="routes"><i class="fa-solid fa-route"></i><span>Routes</span></a></li>
+      <li class="admin-only"><a href="#couriers" data-page="couriers"><i class="fa-solid fa-motorcycle"></i><span>Couriers</span></a></li>
+      <li class="admin-only"><a href="#timeline" data-page="timeline"><i class="fa-solid fa-timeline"></i><span>Delivery Timeline</span></a></li>
+      <li><a href="#notifications" data-page="notifications"><i class="fa-solid fa-bell"></i><span>Notifications</span><em class="nav-badge" id="nav-notif-badge">0</em></a></li>
+      <li class="admin-only"><a href="#reports" data-page="reports"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a></li>
+      <li><a href="#feedback" data-page="feedback"><i class="fa-solid fa-star"></i><span>Feedback</span></a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <p id="db-status"><i class="fa-solid fa-database"></i> Data saved in this browser</p>
+    </div>
+  </nav>
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <!-- ===================== Main Content ===================== -->
+  <main class="main-content">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <button class="icon-btn hamburger" id="hamburger" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+      <div class="page-heading">
+        <h1 id="page-title">Dashboard</h1>
+        <p id="page-subtitle">Package overview and delivery statistics</p>
+      </div>
+
+      <form class="top-search" id="top-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="top-search-input" placeholder="Track e.g. TRK-2026-001" aria-label="Quick track">
+      </form>
+
+      <div class="top-actions">
+        <label class="live-toggle" title="Simulate real-time status updates">
+          <input type="checkbox" id="live-toggle">
+          <span class="switch"></span>
+          <span class="live-label"><i class="fa-solid fa-circle"></i> Live</span>
+        </label>
+        <button class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode"><i class="fa-solid fa-moon"></i></button>
+
+        <!-- Notification bell + dropdown -->
+        <div class="dropdown">
+          <button class="icon-btn" id="bell-btn" aria-label="Notifications"><i class="fa-solid fa-bell"></i><span class="badge" id="bell-badge">0</span></button>
+          <div class="dropdown-menu notif-dropdown" id="bell-menu">
+            <div class="dropdown-head"><strong>Notifications</strong><button class="link-btn" id="bell-mark-read">Mark all read</button></div>
+            <ul id="bell-list"></ul>
+            <a href="#notifications" class="dropdown-foot">View all notifications</a>
+          </div>
+        </div>
+
+        <!-- User menu -->
+        <div class="dropdown">
+          <button class="user-chip" id="user-btn"><span class="avatar" id="user-avatar">A</span><span class="user-name" id="user-name">Admin</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="dropdown-menu" id="user-menu">
+            <div class="dropdown-head"><div><strong id="user-menu-name">Admin User</strong><small id="user-menu-email">admin@trackpro.com</small></div></div>
+            <button class="menu-item local-only admin-only" id="reset-data-btn"><i class="fa-solid fa-rotate-left"></i> Reset demo data</button>
+            <button class="menu-item danger" id="logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===================== My Deliveries (customer view) ===================== -->
+    <section id="my-deliveries" class="page">
+      <div class="welcome card">
+        <div>
+          <h2 id="md-welcome">Your deliveries</h2>
+          <p>Everything booked with your account, updated live.</p>
+        </div>
+        <a class="btn btn-primary" href="#book"><i class="fa-solid fa-plus"></i> Book a delivery</a>
+      </div>
+      <div class="toolbar">
+        <div class="tabs" id="md-tabs">
+          <button class="tab active" data-filter="active">On the way</button>
+          <button class="tab" data-filter="pending">Booked</button>
+          <button class="tab" data-filter="done">Completed</button>
+          <button class="tab" data-filter="all">All</button>
+        </div>
+      </div>
+      <div class="md-list" id="md-list"></div>
+    </section>
+
+    <!-- ===================== Dashboard ===================== -->
+    <section id="dashboard" class="page">
+      <div class="welcome card">
+        <div>
+          <h2 id="welcome-text">Welcome back!</h2>
+          <p>Here is what is happening with your deliveries today, <span id="today-date"></span>.</p>
+        </div>
+        <form class="inline-track" id="dash-track-form">
+          <input type="text" id="dash-track-input" placeholder="Enter tracking number">
+          <button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass-location"></i> Track</button>
+        </form>
+      </div>
+
+      <div class="stats-grid" id="stats-grid"><!-- filled by JS --></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3><i class="fa-solid fa-satellite-dish"></i> Live fleet map <span class="live-dot"></span></h3>
+          <span class="muted small" id="fleet-count"></span>
+        </div>
+        <div class="map-box tall" id="fleet-map"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3><i class="fa-solid fa-chart-column"></i> Deliveries - last 7 days</h3></div>
+          <div class="bar-chart" id="weekly-chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3><i class="fa-solid fa-chart-pie"></i> Status breakdown</h3></div>
+          <div class="donut-wrap">
+            <div id="status-donut"></div>
+            <ul class="legend" id="status-legend"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3><i class="fa-solid fa-clock-rotate-left"></i> Recent updates</h3><a href="#notifications" class="link-btn">View all</a></div>
+          <ul class="activity-list" id="recent-updates"></ul>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3><i class="fa-solid fa-boxes-stacked"></i> Recent packages</h3><a href="#packages" class="link-btn">Manage</a></div>
+          <div class="table-wrap">
+            <table class="table compact">
+              <thead><tr><th>Tracking #</th><th>Receiver</th><th>Status</th><th>ETA</th></tr></thead>
+              <tbody id="recent-packages"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Book Delivery (create package with live locations) ===================== -->
+    <section id="book" class="page">
+      <div class="grid-book">
+        <div class="card">
+          <div class="card-head"><h3><i class="fa-solid fa-truck-ramp-box"></i> New delivery</h3></div>
+          <form id="book-form" class="form" autocomplete="off">
+            <div class="loc-field">
+              <label for="pickup-input"><i class="fa-solid fa-circle-dot pickup-c"></i> Pickup location</label>
+              <div class="loc-input">
+                <input type="text" id="pickup-input" placeholder="Type an address, area or city and press Search">
+                <button type="button" class="btn btn-outline" data-geo="pickup" title="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <button type="button" class="btn btn-outline local-only" id="pickup-gps" title="Use my current location"><i class="fa-solid fa-location-crosshairs"></i></button>
+              </div>
+              <ul class="geo-results" id="pickup-results"></ul>
+              <small class="loc-picked" id="pickup-picked">Not set</small>
+            </div>
+            <div class="loc-field">
+              <label for="drop-input"><i class="fa-solid fa-location-dot drop-c"></i> Drop location</label>
+              <div class="loc-input">
+                <input type="text" id="drop-input" placeholder="Type an address, area or city and press Search">
+                <button type="button" class="btn btn-outline" data-geo="drop" title="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+              </div>
+              <ul class="geo-results" id="drop-results"></ul>
+              <small class="loc-picked" id="drop-picked">Not set</small>
+            </div>
+            <p class="hint"><i class="fa-solid fa-hand-pointer"></i> Tip: you can also click on the map to set the pickup (first click) and drop (second click).</p>
+            <div class="grid-form">
+              <label>Sender<input type="text" id="book-sender" required placeholder="e.g. Amazon or your name"></label>
+              <label>Receiver<input type="text" id="book-receiver" required placeholder="Customer name"></label>
+              <label>Receiver phone<input type="tel" id="book-phone" placeholder="+91 ..." pattern="^[0-9+ \-]{7,16}$"></label>
+              <label>Weight (kg)<input type="number" id="book-weight" min="0.1" step="0.1" value="1"></label>
+              <label class="admin-only">Courier<select id="book-courier"></select></label>
+              <label class="admin-only">Route<select id="book-route"></select></label>
+              <label class="admin-only full">Customer account email <small class="muted">(optional: the delivery appears in this customer's "My Deliveries")</small>
+                <input type="email" id="book-owner" placeholder="customer@example.com">
+              </label>
+            </div>
+            <label class="check"><input type="checkbox" id="book-dispatch" checked> Dispatch now and start live tracking</label>
+            <button class="btn btn-primary block" type="submit" id="book-submit"><i class="fa-solid fa-paper-plane"></i> Book delivery</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3><i class="fa-solid fa-map-location-dot"></i> Route preview</h3><span class="muted small" id="book-route-status"></span></div>
+          <div class="map-box tall" id="book-map"></div>
+          <div class="quote" id="book-quote"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Track Package ===================== -->
+    <section id="track" class="page">
+      <div class="track-hero card">
+        <h2><i class="fa-solid fa-magnifying-glass-location"></i> Track your package</h2>
+        <p>Enter a tracking number to see its real-time status, location and delivery timeline.</p>
+        <form class="track-form" id="track-form">
+          <input type="text" id="track-input" placeholder="e.g. TRK-2026-001" autocomplete="off" required>
+          <button class="btn btn-primary" type="submit"><i class="fa-solid fa-search"></i> Track</button>
+        </form>
+        <div class="chips" id="track-samples"></div>
+      </div>
+      <div id="track-result"></div>
+    </section>
+
+    <!-- ===================== Package Management ===================== -->
+    <section id="packages" class="page">
+      <div class="toolbar">
+        <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="pkg-search" placeholder="Search tracking #, sender, receiver, city..."></div>
+        <select id="pkg-filter" aria-label="Filter by status"><option value="all">All statuses</option></select>
+        <select id="pkg-sort" aria-label="Sort">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="eta">ETA (soonest)</option>
+        </select>
+        <div class="toolbar-right">
+          <button class="btn btn-outline" id="pkg-export"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+          <button class="btn btn-primary" id="pkg-add"><i class="fa-solid fa-plus"></i> Add Package</button>
+        </div>
+      </div>
+      <div class="card no-pad">
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Tracking #</th><th>Sender</th><th>Receiver</th><th>Pickup → Drop</th><th>Status</th><th>Live location</th><th>ETA</th><th>Courier</th><th>Customer</th><th class="right">Actions</th></tr>
+            </thead>
+            <tbody id="pkg-table"></tbody>
+          </table>
+        </div>
+        <p class="table-foot" id="pkg-count"></p>
+      </div>
+    </section>
+
+    <!-- ===================== Delivery Routes ===================== -->
+    <section id="routes" class="page">
+      <div class="toolbar">
+        <p class="muted">Plan delivery routes, view them on the map and assign couriers.</p>
+        <div class="toolbar-right"><button class="btn btn-primary" id="route-add"><i class="fa-solid fa-plus"></i> Add Route</button></div>
+      </div>
+      <div class="grid-routes">
+        <div class="card">
+          <div class="card-head"><h3><i class="fa-solid fa-map-location-dot"></i> Route map (simulated)</h3></div>
+          <div class="map-box" id="routes-map"></div>
+          <ul class="legend inline" id="routes-legend"></ul>
+        </div>
+        <div class="route-list" id="routes-grid"></div>
+      </div>
+    </section>
+
+    <!-- ===================== Courier Management ===================== -->
+    <section id="couriers" class="page">
+      <div class="toolbar">
+        <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="courier-search" placeholder="Search couriers..."></div>
+        <select id="courier-filter" aria-label="Filter couriers">
+          <option value="all">All couriers</option>
+          <option value="active">Active</option>
+          <option value="off-duty">Off duty</option>
+          <option value="on-leave">On leave</option>
+        </select>
+        <div class="toolbar-right"><button class="btn btn-primary" id="courier-add"><i class="fa-solid fa-user-plus"></i> Add Courier</button></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3><i class="fa-solid fa-location-crosshairs"></i> Courier locations (live)</h3></div>
+        <div class="map-box" id="couriers-map"></div>
+      </div>
+      <div class="cards-grid" id="couriers-grid"></div>
+    </section>
+
+    <!-- ===================== Delivery Timeline ===================== -->
+    <section id="timeline" class="page">
+      <div class="grid-timeline">
+        <div class="card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-timeline"></i> Delivery timeline</h3>
+            <select id="timeline-select" aria-label="Choose package"></select>
+          </div>
+          <div id="timeline-summary"></div>
+          <div id="timeline-view"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3><i class="fa-solid fa-pen-to-square"></i> Add status update</h3></div>
+          <form id="timeline-form" class="form">
+            <label>Status
+              <select id="tl-status" required></select>
+            </label>
+            <label>Location
+              <input type="text" id="tl-location" placeholder="e.g. Chennai Hub" required>
+            </label>
+            <label>Description
+              <textarea id="tl-desc" rows="3" placeholder="e.g. Arrived at sorting center"></textarea>
+            </label>
+            <button class="btn btn-primary block" type="submit"><i class="fa-solid fa-paper-plane"></i> Add update &amp; notify customer</button>
+          </form>
+          <p class="hint"><i class="fa-solid fa-circle-info"></i> Adding an update changes the package status, adds a timestamped timeline entry and sends a simulated notification.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Notifications ===================== -->
+    <section id="notifications" class="page">
+      <div class="toolbar">
+        <div class="tabs" id="notif-tabs">
+          <button class="tab active" data-filter="all">All</button>
+          <button class="tab" data-filter="unread">Unread</button>
+          <button class="tab" data-filter="delivered">Delivered</button>
+          <button class="tab" data-filter="failed">Failed</button>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-outline" id="notif-mark-all"><i class="fa-solid fa-check-double"></i> Mark all read</button>
+          <button class="btn btn-outline" id="notif-clear"><i class="fa-solid fa-trash"></i> Clear all</button>
+        </div>
+      </div>
+      <div class="grid-notif">
+        <div class="card no-pad"><ul class="notif-list" id="notif-list"></ul></div>
+        <div class="card">
+          <div class="card-head"><h3><i class="fa-solid fa-paper-plane"></i> Send notification (simulated)</h3></div>
+          <form id="notif-form" class="form">
+            <label>Package
+              <select id="notif-package" required></select>
+            </label>
+            <label>Channel
+              <select id="notif-channel">
+                <option value="SMS">SMS</option>
+                <option value="Email">Email</option>
+                <option value="Push">Push notification</option>
+              </select>
+            </label>
+            <label>Message
+              <textarea id="notif-message" rows="3" placeholder="Leave empty to send the current status automatically"></textarea>
+            </label>
+            <button class="btn btn-primary block" type="submit"><i class="fa-solid fa-paper-plane"></i> Send</button>
+          </form>
+          <div class="card-head mt"><h3><i class="fa-solid fa-sliders"></i> Preferences</h3></div>
+          <div class="prefs" id="notif-prefs">
+            <label class="check"><input type="checkbox" data-pref="toast" checked> Show pop-up alerts</label>
+            <label class="check"><input type="checkbox" data-pref="sound"> Play sound on update</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Reports ===================== -->
+    <section id="reports" class="page">
+      <div class="toolbar">
+        <label class="inline-label">From <input type="date" id="rep-from"></label>
+        <label class="inline-label">To <input type="date" id="rep-to"></label>
+        <button class="btn btn-outline" id="rep-reset"><i class="fa-solid fa-rotate"></i> All time</button>
+        <div class="toolbar-right">
+          <button class="btn btn-outline" id="rep-csv"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+          <button class="btn btn-primary local-only" id="rep-pdf"><i class="fa-solid fa-file-pdf"></i> Export PDF</button>
+        </div>
+      </div>
+      <div class="print-title"><h2>TrackPro - Delivery Report</h2><p id="rep-period"></p></div>
+      <div class="stats-grid" id="rep-kpis"></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3><i class="fa-solid fa-chart-bar"></i> Packages by status</h3></div>
+          <div class="hbar-chart" id="rep-status-chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3><i class="fa-solid fa-city"></i> Deliveries by destination</h3></div>
+          <div class="hbar-chart" id="rep-city-chart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3><i class="fa-solid fa-ranking-star"></i> Courier performance</h3></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Courier</th><th>Vehicle</th><th>Assigned</th><th>Delivered</th><th>Failed</th><th>In progress</th><th>Success rate</th><th>Rating</th></tr></thead>
+            <tbody id="rep-courier-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Customer Feedback ===================== -->
+    <section id="feedback" class="page">
+      <div class="grid-feedback">
+        <div class="card">
+          <div class="card-head"><h3><i class="fa-solid fa-comment-dots"></i> Leave feedback</h3></div>
+          <form id="feedback-form" class="form">
+            <label>Delivered package
+              <select id="fb-package" required></select>
+            </label>
+            <label>Your rating</label>
+            <div class="star-input" id="fb-stars">
+              <button type="button" data-v="1"><i class="fa-solid fa-star"></i></button>
+              <button type="button" data-v="2"><i class="fa-solid fa-star"></i></button>
+              <button type="button" data-v="3"><i class="fa-solid fa-star"></i></button>
+              <button type="button" data-v="4"><i class="fa-solid fa-star"></i></button>
+              <button type="button" data-v="5"><i class="fa-solid fa-star"></i></button>
+            </div>
+            <label>Comment
+              <textarea id="fb-comment" rows="3" placeholder="How was your delivery experience?" required></textarea>
+            </label>
+            <button class="btn btn-primary block" type="submit"><i class="fa-solid fa-paper-plane"></i> Submit feedback</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3><i class="fa-solid fa-star-half-stroke"></i> What customers say</h3><span class="rating-summary" id="fb-summary"></span></div>
+          <ul class="feedback-list" id="fb-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <p>&copy; <span id="year"></span> TrackPro &middot; Delivery Tracking System &middot; Built with HTML, CSS &amp; JavaScript (no database)</p>
+    </footer>
+  </main>
+
+  <!-- ===================== Modals ===================== -->
+  <!-- Package add / edit -->
+  <div class="modal" id="pkg-modal" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head"><h3 id="pkg-modal-title">Add package</h3><button class="icon-btn" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+      <form id="pkg-form" class="form grid-form">
+        <input type="hidden" id="pkg-id">
+        <label>Tracking number<input type="text" id="pkg-tracking" readonly></label>
+        <label>Weight (kg)<input type="number" id="pkg-weight" min="0.1" step="0.1" value="1"></label>
+        <label>Sender<input type="text" id="pkg-sender" required placeholder="e.g. Amazon"></label>
+        <label>Receiver<input type="text" id="pkg-receiver" required placeholder="Customer name"></label>
+        <label>Receiver phone<input type="tel" id="pkg-phone" placeholder="+91 ..." pattern="^[0-9+ \-]{7,16}$"></label>
+        <label>Status<select id="pkg-status"></select></label>
+        <label>Pickup<input type="text" id="pkg-pickup" readonly></label>
+        <label>Drop<input type="text" id="pkg-drop" readonly></label>
+        <label>Estimated delivery<input type="date" id="pkg-eta"></label>
+        <label>Courier<select id="pkg-courier"></select></label>
+        <label>Route<select id="pkg-route"></select></label>
+        <label class="full">Customer account email <small class="muted">(who sees it in "My Deliveries")</small><input type="email" id="pkg-owner" placeholder="customer@example.com"></label>
+        <div class="form-actions full">
+          <button type="button" class="btn btn-outline" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save package</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Courier add / edit -->
+  <div class="modal" id="courier-modal" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head"><h3 id="courier-modal-title">Add courier</h3><button class="icon-btn" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+      <form id="courier-form" class="form grid-form">
+        <input type="hidden" id="courier-id">
+        <label>Full name<input type="text" id="courier-name" required></label>
+        <label>Contact<input type="tel" id="courier-contact" required placeholder="+91 ..." pattern="^[0-9+ \-]{7,16}$"></label>
+        <label>Vehicle number<input type="text" id="courier-vehicle" required placeholder="KA-01-AB-1234"></label>
+        <label>Vehicle type<select id="courier-vtype"><option>Bike</option><option>Van</option><option>Truck</option><option>Cycle</option></select></label>
+        <label>Current location<select id="courier-location"></select></label>
+        <label>Assigned route<select id="courier-route"></select></label>
+        <label>Status<select id="courier-status"><option value="active">Active</option><option value="off-duty">Off duty</option><option value="on-leave">On leave</option></select></label>
+        <label>Rating<input type="number" id="courier-rating" min="1" max="5" step="0.1" value="4.5"></label>
+        <div class="form-actions full">
+          <button type="button" class="btn btn-outline" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save courier</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Route add / edit -->
+  <div class="modal" id="route-modal" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head"><h3 id="route-modal-title">Add route</h3><button class="icon-btn" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+      <form id="route-form" class="form grid-form">
+        <input type="hidden" id="route-id">
+        <label class="full">Route name<input type="text" id="route-name" required placeholder="e.g. Route F - Coastal Line"></label>
+        <div class="full">
+          <span class="label-text">Stops (click in delivery order)</span>
+          <div class="chips selectable" id="route-stops"></div>
+          <small class="hint" id="route-stops-order">No stops selected</small>
+        </div>
+        <label>Assigned courier<select id="route-courier"></select></label>
+        <label>Status<select id="route-status"><option value="active">Active</option><option value="planned">Planned</option><option value="completed">Completed</option></select></label>
+        <div class="form-actions full">
+          <button type="button" class="btn btn-outline" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save route</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick status update -->
+  <div class="modal" id="status-modal" aria-hidden="true">
+    <div class="modal-box small">
+      <div class="modal-head"><h3>Update status - <span id="status-modal-trk"></span></h3><button class="icon-btn" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+      <form id="status-form" class="form">
+        <input type="hidden" id="status-pkg-id">
+        <label>New status<select id="status-new"></select></label>
+        <label>Location<input type="text" id="status-location" required></label>
+        <label>Note<input type="text" id="status-note" placeholder="Optional description"></label>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary">Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm dialog (used instead of window.confirm) -->
+  <div class="modal" id="confirm-modal" aria-hidden="true">
+    <div class="modal-box small">
+      <div class="confirm-body">
+        <span class="confirm-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+        <h3 id="confirm-title">Are you sure?</h3>
+        <p id="confirm-text"></p>
+      </div>
+      <div class="form-actions center">
+        <button class="btn btn-outline" data-close>Cancel</button>
+        <button class="btn btn-danger" id="confirm-ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast messages -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <!-- Leaflet map library (OpenStreetMap tiles) -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Package data stored in JavaScript arrays (js/data.js) -->
+  <script src="js/data.js"></script>
+  <!-- Login / register / logout -->
+  <script src="js/auth.js"></script>
+  <!-- Offline outline map of India (used when map tiles can't load) -->
+  <script src="js/india-map.js"></script>
+  <!-- App logic: routing, CRUD, tracking, notifications, reports -->
+  <script src="js/script.js"></script>
+</body>
+</html>

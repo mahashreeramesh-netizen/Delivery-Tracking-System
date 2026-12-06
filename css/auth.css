@@ -1,0 +1,63 @@
+/* TrackPro – auth.css : Login / Register page */
+/* Signed out: only the login screen. Signed in: only the app. */
+.auth-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+body.signed-in .auth-screen { display: none; }
+body:not(.signed-in) .sidebar, body:not(.signed-in) .sidebar-overlay, body:not(.signed-in) .main-content { display: none; }
+/* Avoid a flash of the login screen while a saved session is restored */
+html.has-session body:not(.signed-in):not(.auth-ready) .auth-screen { visibility: hidden; }
+
+/* Role based visibility */
+body.role-customer .admin-only { display: none !important; }
+body:not(.role-customer) .customer-only { display: none !important; }
+.auth-wrap { width: 100%; max-width: 1040px; display: grid; grid-template-columns: 1.1fr 1fr; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow-lg); }
+.auth-side { background: var(--primary-light); padding: 40px; display: flex; flex-direction: column; gap: 18px; }
+[data-theme="dark"] .auth-side { background: var(--surface-2); }
+.auth-side .brand { padding: 0; }
+.auth-side h1 { font-size: 34px; line-height: 1.1; font-weight: 800; text-wrap: balance; }
+.auth-side > p { color: var(--muted); max-width: 42ch; }
+.auth-points { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; margin-top: auto; }
+.auth-points i { width: 22px; color: var(--primary-dark); }
+
+/* Waybill illustration */
+.waybill { background: var(--surface); border: 1px dashed #D4A64A; border-radius: 14px; padding: 18px; box-shadow: 0 10px 24px rgba(146, 64, 14, .10); }
+.wb-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.wb-row strong { font-family: var(--font-mono); color: var(--text); }
+.wb-route { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; margin: 16px 0; }
+.wb-route small { display: block; color: var(--muted); font-size: 12px; }
+.wb-route b { font-family: var(--font-head); font-size: 20px; }
+.wb-route .right { text-align: right; }
+.wb-line { position: relative; height: 2px; background: repeating-linear-gradient(90deg, var(--primary) 0 8px, transparent 8px 14px); }
+.wb-line i { position: absolute; left: 55%; top: 50%; transform: translate(-50%, -50%); background: var(--primary); color: #1F2937; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; animation: drive 4s ease-in-out infinite alternate; }
+@keyframes drive { from { left: 15%; } to { left: 85%; } }
+@media (prefers-reduced-motion: reduce) { .wb-line i { animation: none; } }
+.wb-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 11px; text-align: center; color: var(--muted); }
+.wb-steps span { border-top: 3px solid var(--border-soft); padding-top: 6px; }
+.wb-steps span.on { border-color: var(--primary); color: var(--text); font-weight: 600; }
+
+/* Form card */
+.auth-card { padding: 40px; display: flex; flex-direction: column; gap: 18px; }
+.auth-tabs { align-self: flex-start; }
+.auth-card h2 { font-size: 24px; }
+.hidden { display: none !important; }
+.pw-field { position: relative; display: block; }
+.pw-field input { padding-right: 44px; }
+.pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--muted); cursor: pointer; padding: 8px; }
+.form-error { color: var(--danger); font-size: 13px; min-height: 18px; }
+.demo-box { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; font-size: 13px; flex-wrap: wrap; }
+.demo-box p { margin: 0; }
+.demo-btns { display: flex; gap: 6px; }
+.demo-box strong { font-family: var(--font-head); }
+.auth-foot { margin-top: auto; }
+
+@media (max-width: 860px) {
+  .auth-wrap { grid-template-columns: 1fr; }
+  .auth-side { padding: 28px; }
+  .auth-side h1 { font-size: 26px; }
+  .auth-points { display: none; }
+  .auth-card { padding: 28px; }
+}
+@media (max-width: 420px) {
+  .auth-screen { padding: 0; }
+  .auth-wrap { border-radius: 0; border: 0; }
+  .waybill { display: none; }
+}
