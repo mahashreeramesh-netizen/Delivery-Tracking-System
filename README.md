@@ -9,6 +9,7 @@ TrackPro is a delivery tracking web application developed using HTML5, CSS3 and 
 | **Domain** | Delivery Tracking (Logistics & Courier) |
 | **Company** | Data Alcott Systems |
 | **Internship** | Free Web Development Internship Online |
+| **Task Link** | https://www.freeinternships.in/blog/ |
 | **Live website** |https://mahashreeramesh-netizen.github.io/Delivery-Tracking-System/|
 | **Demo video (YouTube)** | _add your YouTube link here_ |
 | **Database** | Not required (JavaScript + localStorage) |
@@ -73,7 +74,7 @@ Build a professional, reliable and fast delivery tracking system where a package
 ## Folder structure
 
 ```
-track-pro-system/
+Delivery-Tracking-System/
 ├── index.html            # Main app: login screen + sidebar + all modules as sections
 ├── login.html            # Old link, redirects to index.html
 ├── css/
@@ -163,4 +164,5 @@ _Add your YouTube link here._ The video should show: opening every page, the sou
 ## Author
 
 Mahashree.R – Free Web Development Internship Online, Data Alcott Systems
+Task Link : https://www.freeinternships.in/blog/
 Task ID: WD-LOG-004
