@@ -11,7 +11,7 @@ TrackPro is a delivery tracking web app built with **HTML5, CSS3 and vanilla Jav
 | **Company** | Data Alcott Systems |
 | **Internship** | Free Web Development Internship Online |
 | **Task link** | https://www.freeinternships.in/blog/ |
-| **Live website** | _add your GitHub Pages / Netlify link here_ |
+| **Live website** |https://mahashreeramesh-netizen.github.io/Delivery-Tracking-System/|
 | **Demo video (YouTube)** | _add your YouTube link here_ |
 | **Database** | Not required (JavaScript + localStorage) |
 
