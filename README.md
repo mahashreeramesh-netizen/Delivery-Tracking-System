@@ -11,7 +11,7 @@ TrackPro is a delivery tracking web application developed using HTML5, CSS3 and 
 | **Internship** | Free Web Development Internship Online |
 | **Task Link** | https://www.freeinternships.in/blog/ |
 | **Live website** |https://mahashreeramesh-netizen.github.io/Delivery-Tracking-System/|
-| **Demo video (YouTube)** | https://youtu.be/jGxRy4f-_eM?si=-5bvbgstgfIYF-HJ |
+| **Demo video (YouTube)** | https://youtu.be/EzbSAyocO8Y?si=UjIRVLw8rfVH9Ncu |
 | **Database** | Not required (JavaScript + localStorage) |
 
 ---
